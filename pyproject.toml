@@ -43,6 +43,9 @@ linting = [
     "ruff>=0.16.3,<1.0",
 ]
 
+# --------------------------------------------------------------------------------------
+# LINT
+#---------------------------------------------------------------------------------------
 
 [tool.ruff]
 exclude = ["dist","build","venv",".venv",".tox",".git", "__pycache__"]
@@ -116,17 +119,12 @@ docstring-code-format = false
 # enabled.
 docstring-code-line-length = "dynamic"
 
+# --------------------------------------------------------------------------------------
+# TEST AND COVERAGE
+#---------------------------------------------------------------------------------------
+
 [tool.pytest]
 DJANGO_SETTINGS_MODULE = "tests.settings"
-
-[tool.ty.environment]
-python-version = "3.10"
-
-[[tool.ty.overrides]]
-exclude = ["dist","build","venv",".venv",".tox",".git", "__pycache__"]
-
-[tool.uv]
-exclude-newer = "7 days"
 
 [tool.coverage.run]
 omit = [
@@ -142,3 +140,20 @@ exclude_lines = [
 ]
 skip-covered = true
 skip-empty = true
+
+# --------------------------------------------------------------------------------------
+# TYPE CHECKING
+#---------------------------------------------------------------------------------------
+
+[tool.ty.environment]
+python-version = "3.10"
+
+[[tool.ty.overrides]]
+exclude = ["dist","build","venv",".venv",".tox",".git", "__pycache__"]
+
+# --------------------------------------------------------------------------------------
+# PACKAGING AND ENVIRONMENT
+#---------------------------------------------------------------------------------------
+
+[tool.uv]
+exclude-newer = "7 days"
