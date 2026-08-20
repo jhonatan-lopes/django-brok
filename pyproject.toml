@@ -127,3 +127,18 @@ exclude = ["dist","build","venv",".venv",".tox",".git", "__pycache__"]
 
 [tool.uv]
 exclude-newer = "7 days"
+
+[tool.coverage.run]
+omit = [
+    # Tests
+    "*/tests/*",
+]
+branch = true
+
+[tool.coveraege.report]
+exclude_lines = [
+    "pragma: no cover",
+    "pragma: no branch"
+]
+skip-covered = true
+skip-empty = true
