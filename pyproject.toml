@@ -36,6 +36,7 @@ testing = [
     "pytest-xdist>=3.8.0,<4.0",
     "pytest-django>=4.14.0,<5.0",
     "factory-boy>=3.3.0,<4.0",
+    "tox>=4.6.0,<5.0",
 ]
 linting = [
     "ty>=0.0.73,<1.0",
