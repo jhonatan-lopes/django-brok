@@ -58,4 +58,4 @@ format: ## 🔨 - Apply formatters (caution, changes files!)
 install:  ## 📦 - Install package and optional dependencies
 	@echo "📦 - Installing package with testing and linting deps"
 	uv sync --extra testing --extra linting
-	pre-commit install
+	uv run pre-commit install
