@@ -124,3 +124,6 @@ python-version = "3.10"
 
 [[tool.ty.overrides]]
 exclude = ["dist","build","venv",".venv",".tox",".git", "__pycache__"]
+
+[tool.uv]
+exclude-newer = "7 days"
