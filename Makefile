@@ -29,31 +29,31 @@ SHELL := /bin/bash
 all: check test coverage ## 🧰 - Run everything
 
 dj-check:	## ✅ - Run Django checks
-	./manage.py check --settings=tests.settings
+	uv run ./manage.py check --settings=tests.settings
 
 test: dj-check ## 🧪 - Run test suite
 	@echo "🧪 - Running test suite"
-	tox
+	uv run tox
 
 cov: dj-check ## 🧪 - Run test suite with coverage against current Python version for coverage reporting
-	pytest -v -n auto --color=yes --cov=brok
+	uv run pytest -v -n auto --color=yes --cov=brok
 
 cov-reports: cov ## 🧪 - Generate coverage reportss
-	coverage report -m
-	coverage html
-	coverage lcov
+	uv run coverage report -m
+	uv run coverage html
+	uv run coverage lcov
 
 check: ruff ty  ## 🔨 - Run linters and formatters in check mode (i.e. just report errors)
 
 ruff: ## 🔨 - Run ruff in check mode
-	ruff check --diff .
+	uv run ruff check --diff .
 
 ty: ## 🔨 - Run ty type checker
-	ty check 2>&1
+	uv run ty check 2>&1
 
 format: ## 🔨 - Apply formatters (caution, changes files!)
-	ruff check . --fix 2>&1
-	ruff format . 2>&1
+	uv run ruff check . --fix 2>&1
+	uv run ruff format . 2>&1
 
 install:  ## 📦 - Install package and optional dependencies
 	@echo "📦 - Installing package with testing and linting deps"
