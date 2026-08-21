@@ -8,3 +8,7 @@ class RecipeAlreadyRegisteredException(BrokException):
 
 class DuplicatedDependenciesException(BrokException):
     """A recipe has a duplicated dependency"""
+
+
+class CircularDependencyError(BrokException):
+    """A cycle was detected in the registered recipes"""
