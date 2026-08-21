@@ -19,7 +19,7 @@ class NamedCallable(Protocol):
 
 
 F = TypeVar("F", bound=NamedCallable)
-Dependencies: TypeAlias = tuple[str]
+Dependencies: TypeAlias = tuple[str, ...]
 
 
 @dataclass(frozen=True)

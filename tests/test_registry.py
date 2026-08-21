@@ -163,7 +163,7 @@ class TestDuplicatedDependencies:
         assert duplicated_dependencies == ()
 
     def test_no_dependencies(self):
-        duplicated_dependencies = _duplicated_dependencies([])
+        duplicated_dependencies = _duplicated_dependencies(())
         assert duplicated_dependencies == ()
 
     def test_duplicates(self):
