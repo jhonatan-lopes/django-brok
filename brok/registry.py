@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol, TypeVar
+from typing import Any, Protocol, TypeAlias, TypeVar
 
 from brok.exceptions import (
     DuplicatedDependenciesException,
@@ -19,33 +19,48 @@ class NamedCallable(Protocol):
 
 
 F = TypeVar("F", bound=NamedCallable)
+Dependencies: TypeAlias = tuple[str]
 
 
-@dataclass
+@dataclass(frozen=True)
 class RecipeRegistryEntry:
     """An entry in the registry mapping"""
 
     callable: NamedCallable
-    depends_on: list[str]
+    depends_on: Dependencies
 
 
-_REGISTRY: dict[str, RecipeRegistryEntry] = {}
+Registry: TypeAlias = dict[str, RecipeRegistryEntry]
 
 
-def register(name: str, *, depends_on: list[str] | None = None) -> Callable[[F], F]:
+_REGISTRY: Registry = {}
+
+
+def register(
+    name: str, *, depends_on: tuple[str, ...] | list[str] | None = None
+) -> Callable[[F], F]:
     """Register a recipe
 
     Raises:
         RecipeAlreadyRegisteredException: if another recipe was already registered with
             this function/name.
+        DuplicatedDependenciesException: if a dependency is specified more than once.
+        TypeError: if 'depends_on' is not a list or tuple.
 
     Args:
         name (str): The name of the recipe registered. Must be unique across all
             registered recipes.
-        depends_on (list[str] | None): a list of recipes that this recipe
+        depends_on (tuple[str, ...] | list[str] | None): a list of recipes that this recipe
             depends on (optional).
     """
-    dependencies = depends_on or []
+    if depends_on is not None and not isinstance(depends_on, (list, tuple)):
+        msg = f"'depends_on' must be a list or tuple, got {type(depends_on).__name__}"
+        raise TypeError(msg)
+
+    if depends_on is None:
+        dependencies = ()
+    else:
+        dependencies = tuple(depends_on)
 
     duplicated_dependencies = _duplicated_dependencies(dependencies)
     if duplicated_dependencies:
@@ -69,20 +84,20 @@ def register(name: str, *, depends_on: list[str] | None = None) -> Callable[[F],
     return decorator
 
 
-def _duplicated_dependencies(dependencies: list[str]) -> list[str]:
+def _duplicated_dependencies(dependencies: Dependencies) -> Dependencies:
     """Validates that dependencies are unique for a given recipe.
 
     Raises:
         DuplicatedDependenciesException: if a dependency is specified more than once.
 
     Args:
-        dependencies (list[str]): a list of dependencies.
+        dependencies (Dependencies): a list of dependencies.
 
     Returns:
-        list[str]: a list of validated dependencies.
+        Dependencies: a list of validated dependencies.
     """
     if not dependencies:
-        return []
+        return ()
 
     seen: list[str] = []
     duplicates: list[str] = []
@@ -95,16 +110,16 @@ def _duplicated_dependencies(dependencies: list[str]) -> list[str]:
 
     if duplicates:
         # Remove duplicates from the list while preserving order
-        return list(dict.fromkeys(duplicates))
+        return tuple(dict.fromkeys(duplicates))
 
-    return []
+    return ()
 
 
-def _format_dependency_error_message(duplicates: list[str], recipe_name: str) -> str:
+def _format_dependency_error_message(duplicates: Dependencies, recipe_name: str) -> str:
     """Formats the error message when the dependencies are not unique.
 
     Args:
-        duplicates (list[str]): Set of duplicates found.
+        duplicates (Dependencies): Set of duplicates found.
         recipe_name (str): The name of the recipe for these dependencies.
 
     Returns:
