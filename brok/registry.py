@@ -84,6 +84,15 @@ def register(
     return decorator
 
 
+def get_registry() -> Registry:
+    """Get the registry.
+
+    Returns:
+        Registry: the registry.
+    """
+    return _REGISTRY.copy()
+
+
 def _duplicated_dependencies(dependencies: Dependencies) -> Dependencies:
     """Validates that dependencies are unique for a given recipe.
 

@@ -5,8 +5,10 @@ import pytest
 from brok import exceptions
 from brok.registry import (
     _REGISTRY,
+    RecipeRegistryEntry,
     _duplicated_dependencies,
     _format_dependency_error_message,
+    get_registry,
     register,
 )
 
@@ -123,6 +125,35 @@ class TestRegister:
             @register("recipe-1", depends_on=dependencies)
             def recipe_callable() -> bool:
                 return True
+
+
+@patch.dict("brok.registry._REGISTRY", clear=True)
+class TestGetRegistry:
+    def test_happy_path(self):
+        @register("recipe-1", depends_on=("dep1", "dep2"))
+        def recipe_callable() -> bool:
+            return True
+
+        assert get_registry() == {
+            "recipe-1": RecipeRegistryEntry(
+                callable=recipe_callable,
+                depends_on=("dep1", "dep2"),
+            ),
+        }
+
+    def test_do_not_modify_original_registry(self):
+        registry = get_registry()
+        assert registry == {}
+
+        recipe = RecipeRegistryEntry(
+            callable=lambda: True,
+            depends_on=(),
+        )
+        registry["recipe-1"] = recipe
+        assert _REGISTRY == {}
+        assert registry == {
+            "recipe-1": recipe,
+        }
 
 
 class TestDuplicatedDependencies:
