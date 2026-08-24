@@ -2,7 +2,7 @@ from graphlib import CycleError, TopologicalSorter
 from typing import TypeAlias
 
 from brok.exceptions import CircularDependencyError
-from brok.registry import Registry, get_registry
+from brok.registry import Registry
 
 
 DAG: TypeAlias = dict[str, tuple[str, ...]]  # Directed Acyclic Graph
@@ -26,18 +26,20 @@ def _registry_to_dag(registry: Registry) -> DAG:
     return dag
 
 
-def get_execution_order() -> ExecutionOrder:
-    """Gets the execution order for the dependencies in the registry.
+def get_execution_order(registry: Registry) -> ExecutionOrder:
+    """Gets the execution order for the dependencies in the given registry.
 
     This is the static order for the equivalent DAG.
 
     Raises:
         CircularDependencyError: if a cycle (circular dependency) is detected in the recipes.
 
+    Args:
+        Registry: the registry of recipes.
+
     Returns:
         ExecutionOrder: the order in which the graph must be executed to satisfy dependency requirements.
     """
-    registry = get_registry()
     dag = _registry_to_dag(registry)
 
     try:
