@@ -12,3 +12,7 @@ class DuplicatedDependenciesException(BrokException):
 
 class CircularDependencyError(BrokException):
     """A cycle was detected in the registered recipes"""
+
+
+class RecipeExecutionError(BrokException):
+    """An error occurred while running a recipe"""

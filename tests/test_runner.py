@@ -1,0 +1,61 @@
+from unittest.mock import Mock, patch
+
+import pytest
+
+from brok.exceptions import RecipeExecutionError
+from brok.registry import RecipeRegistryEntry, Registry
+from brok.runner import run
+
+
+@patch("brok.runner.get_registry")
+class TestRun:
+    def test_happy_path(self, mock_registry, db):
+        callable_a = Mock(return_value=True)
+        callable_b = Mock(return_value=True)
+        callable_c = Mock(return_value=True)
+        callable_d = Mock(return_value=True)
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        recipe_b = RecipeRegistryEntry(callable=callable_b, depends_on=("A",))
+        recipe_c = RecipeRegistryEntry(callable=callable_c, depends_on=("A",))
+        recipe_d = RecipeRegistryEntry(callable=callable_d, depends_on=("B", "C"))
+        registry: Registry = {
+            "A": recipe_a,
+            "B": recipe_b,
+            "C": recipe_c,
+            "D": recipe_d,
+        }
+
+        mock_registry.return_value = registry
+
+        run()
+
+        callable_a.assert_called_once()
+        callable_b.assert_called_once()
+        callable_c.assert_called_once()
+        callable_d.assert_called_once()
+
+    def test_execution_failure(self, mock_registry, db):
+        callable_a = Mock(side_effect=Exception("Test error"))
+        callable_b = Mock(return_value=True)
+        callable_c = Mock(return_value=True)
+        callable_d = Mock(return_value=True)
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        recipe_b = RecipeRegistryEntry(callable=callable_b, depends_on=("A",))
+        recipe_c = RecipeRegistryEntry(callable=callable_c, depends_on=("A",))
+        recipe_d = RecipeRegistryEntry(callable=callable_d, depends_on=("B", "C"))
+        registry: Registry = {
+            "A": recipe_a,
+            "B": recipe_b,
+            "C": recipe_c,
+            "D": recipe_d,
+        }
+
+        mock_registry.return_value = registry
+
+        with pytest.raises(RecipeExecutionError):
+            run()
+
+        callable_a.assert_called_once()
+        callable_b.assert_not_called()
+        callable_c.assert_not_called()
+        callable_d.assert_not_called()
