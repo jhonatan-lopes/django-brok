@@ -82,6 +82,9 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
     # Don't require type annotations in tests:
     "ANN",
 ]
+"*/migrations/*" = [
+    "RUF012",
+]
 
 [tool.ruff.lint.isort]
 known-first-party = ["brok"]
