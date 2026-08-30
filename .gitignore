@@ -92,3 +92,6 @@ venv.bak/
 
 # Mac OS
 .DS_Store
+
+# Python version (local only)
+.python-version
