@@ -2,6 +2,8 @@ import factory
 
 from factory.django import DjangoModelFactory
 
+from django.utils.text import slugify
+
 from tests.sample import models
 
 
@@ -9,8 +11,8 @@ class OrganisationFactory(DjangoModelFactory):
     class Meta:
         model = models.Organisation
 
-    slug = factory.Faker("slug")
     name = factory.Faker("company")
+    slug = factory.LazyAttributeSequence(lambda obj, n: f"{slugify(obj.name)}-{n}")
 
 
 class UserFactory(DjangoModelFactory):
@@ -26,7 +28,7 @@ class CategoryFactory(DjangoModelFactory):
         model = models.Category
 
     slug = factory.Faker("slug")
-    name = factory.Faker("words", nb=3)
+    name = factory.LazyAttribute(lambda obj: obj.slug.replace("-", " ").title())
 
 
 class ProductFactory(DjangoModelFactory):
@@ -34,7 +36,7 @@ class ProductFactory(DjangoModelFactory):
         model = models.Product
 
     sku = factory.Faker("numerify", text="SKU-#####")
-    name = factory.Faker("words", nb=3)
+    name = factory.Faker("catch_phrase")
     category = factory.SubFactory(CategoryFactory)
 
 
