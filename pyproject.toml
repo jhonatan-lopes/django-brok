@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "django-brok"
 version = "0.1.0"
@@ -36,7 +40,6 @@ testing = [
     "pytest-xdist>=3.8.0,<4.0",
     "pytest-django>=4.14.0,<5.0",
     "factory-boy>=3.3.0,<4.0",
-    "tox>=4.6.0,<5.0",
 ]
 linting = [
     "ty>=0.0.71,<1.0",
@@ -44,6 +47,16 @@ linting = [
     "ruff>=0.16.3,<1.0",
     "pre-commit>=4.6.2,<5.0",
 ]
+
+[dependency-groups]
+# Development-only tooling: synced by `uv sync` by default, never installed into tox envs.
+dev = [
+    "tox>=4.42,<5.0",
+    "tox-uv>=1.36,<2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 # --------------------------------------------------------------------------------------
 # LINT
@@ -144,16 +157,16 @@ omit = [
 ]
 branch = true
 
-[tool.coveraege.report]
+[tool.coverage.report]
 exclude_lines = [
     "pragma: no cover",
     "pragma: no branch"
 ]
-skip-covered = true
-skip-empty = true
+skip_covered = true
+skip_empty = true
 
 [tool.tox]
-requires = ["tox>=4.42,<5"]
+requires = ["tox>=4.42,<5", "tox-uv>=1.36,<2"]
 skip_missing_interpreters = false
 env_list = [
     { product = [
