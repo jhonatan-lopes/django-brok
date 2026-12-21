@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    # Matches the 7-day exclude-newer window in [tool.uv].
+    cooldown:
+      default-days: 7
