@@ -6,6 +6,7 @@ from django.db import transaction
 from brok.dependencies import get_execution_order
 from brok.exceptions import RecipeExecutionError
 from brok.registry import get_registry
+from brok.seeding import apply_seed
 
 
 class Reporter(Protocol):
@@ -36,7 +37,9 @@ class ConsoleReporter(Reporter):
 
 
 def run(
-    recipes: Collection[str] | None = None, reporter: Reporter | None = None
+    recipes: Collection[str] | None = None,
+    reporter: Reporter | None = None,
+    seed: int | None = None,
 ) -> None:
     """Run recipes in dependency order, inside a single transaction.
 
@@ -44,6 +47,8 @@ def run(
         recipes: names of the recipes to run, along with everything they depend on.
             Defaults to every registered recipe.
         reporter: receives progress messages. Defaults to printing to stdout.
+        seed: if given, every registered seeder is called with it after the recipes
+            are validated and before any recipe runs.
 
     Raises:
         UnknownRecipeError: if a requested recipe or a dependency is not registered.
@@ -55,6 +60,10 @@ def run(
 
     registry = get_registry()
     execution_order = get_execution_order(registry, recipes)
+
+    if seed is not None:
+        reporter.info(f"Seeding with {seed}")
+        apply_seed(seed)
 
     reporter.info("Running recipes...")
 

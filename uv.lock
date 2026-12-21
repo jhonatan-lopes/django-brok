@@ -394,6 +394,11 @@ dependencies = [
     { name = "django", version = "6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
+[package.optional-dependencies]
+factory-boy = [
+    { name = "factory-boy" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "django-stubs", version = "6.0.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -433,7 +438,11 @@ testing = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "django", specifier = ">=5.2,<7.0" }]
+requires-dist = [
+    { name = "django", specifier = ">=5.2,<7.0" },
+    { name = "factory-boy", marker = "extra == 'factory-boy'", specifier = ">=3.3.0,<4.0" },
+]
+provides-extras = ["factory-boy"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -9,68 +9,83 @@ the same seed produces the same rows. Then you can:
 - write BDD scenarios and tests against concrete values;
 - reset your database mid-feature and pick up exactly where you left off.
 
-## How it works
+## Seeding a run
 
-factory-boy and Faker share one random generator. Reseed it **once, right before running
-the recipes**, and every `factory.Faker(...)` value and every `factory.random.randgen` call
-becomes reproducible:
-
-```python
-from factory.random import reseed_random
-
-import brok
-
-
-reseed_random(42)
-brok.run()
-```
-
-Run this twice against an empty database, and you get identical names, emails, SKUs,
-quantities and relationships.
-
-## A `seed` management command
-
-The built-in `brok` command doesn't accept a seed yet. Until it does, a small command in
-one of your apps adds one:
-
-```python
-# core/management/commands/seed.py
-from typing import Any
-
-from django.core.management import call_command
-from django.core.management.base import BaseCommand, CommandParser
-from factory.random import reseed_random
-
-import brok
-
-
-class Command(BaseCommand):
-    help = "Reset the database and seed it with reproducible data"
-
-    def add_arguments(self, parser: CommandParser) -> None:
-        parser.add_argument("--seed", type=int, default=42)
-        parser.add_argument("--no-flush", action="store_true")
-
-    def handle(self, *args: Any, seed: int, no_flush: bool, **options: Any) -> None:
-        if not no_flush:
-            call_command("flush", interactive=False, verbosity=0)
-
-        reseed_random(seed)
-        brok.run()
-```
+Pass a seed to the command, or to {func}`brok.run`:
 
 ```console
-$ python manage.py seed            # same data every time
-$ python manage.py seed --seed 7   # a different, equally reproducible dataset
+$ python manage.py flush --no-input
+$ python manage.py brok --seed 42
 ```
+
+```python
+brok.run(seed=42)
+```
+
+brok first checks the recipes, then hands the seed to every registered **seeder**, and only
+then runs the recipes. Without a seed, no seeder is called and the data is different every
+run.
+
+## Seeders
+
+A seeder is a function that takes the seed and resets one source of randomness. brok
+registers one for Python's `random` module out of the box. It doesn't know about any other
+library, so you register a seeder for each one your recipes use.
+
+### factory-boy and Faker
+
+brok ships a seeder for [factory-boy](https://factoryboy.readthedocs.io/), which also
+covers Faker. Install brok with the `factory-boy` extra:
+
+```console
+$ pip install "django-brok[factory-boy]"
+```
+
+Then register the seeder once, in any `recipes` module:
+
+```python
+# core/recipes.py
+from brok import seeder
+from brok.contrib.factory_boy import seed_factory_boy
+
+
+seeder(seed_factory_boy)
+```
+
+`seed_factory_boy` does two things:
+
+1. Reseeds the random generator that factory-boy and Faker share, so every
+   `factory.Faker(...)` value and every `factory.random.randgen` call is reproducible.
+2. Restarts every factory's sequence counter, so `factory.Sequence` values start from `0`
+   on every seeded run. This matters when you seed more than once in the same process, such
+   as in tests or a shell.
+
+Registering the same seeder again has no effect, so several apps can each register it.
+
+### Your own seeders
+
+Decorate any function that takes an `int`:
+
+```python
+# core/recipes.py
+import numpy as np
+
+from brok import seeder
+
+
+@seeder
+def seed_numpy(seed: int) -> None:
+    np.random.seed(seed)
+```
+
+Seeders run in the order they're registered.
 
 ## Rules for reproducible recipes
 
-Reseeding is necessary but not sufficient. Each of these can silently break determinism:
+Seeding is necessary but not sufficient. Each of these can silently break determinism:
 
 **Start from an empty database.**
-: Existing rows change which objects queries return, and factory sequences may not line up.
-  Flush before seeding.
+: Existing rows change which objects queries return. Flush before seeding.
 
 **Order every queryset you draw from.**
 : `Model.objects.all()` has no guaranteed order unless the model defines `Meta.ordering`.
@@ -78,26 +93,16 @@ Reseeding is necessary but not sufficient. Each of these can silently break dete
   `.order_by("pk")` before `randgen.choice`, `randgen.sample`, or anything else that depends
   on position.
 
-**Use `factory.random.randgen`, not `random`.**
-: `reseed_random` seeds factory-boy's and Faker's generator only. If you also use the
-  `random` module or NumPy, seed those too, or switch to `randgen`.
+**Give every source of randomness a seeder.**
+: brok seeds `random`, and `seed_factory_boy` covers factory-boy and Faker. NumPy, your own
+  `random.Random()` instances and any other generator stay unseeded unless you register a
+  seeder for them.
 
 **Avoid values derived from the current time or from the OS.**
 : `timezone.now()`, `uuid.uuid4()`, `secrets` and relative Faker providers such as
   `date_between("-30d", "today")` change from day to day. Use fixed anchor dates
   (`date_between_dates(date(2026, 1, 1), date(2026, 6, 30))`), derive UUIDs from `randgen`,
   or freeze time with [time-machine](https://github.com/adamchainz/time-machine).
-
-**Reseed in the same process, immediately before running.**
-: Anything that consumes randomness between the reseed and the recipes (another factory,
-  some library during startup) shifts every value that follows.
-
-**Reset factory sequences when seeding more than once per process.**
-: `factory.Sequence` and `LazyAttributeSequence` counters live in the Python process and
-  aren't affected by `reseed_random`. A management command starts a fresh process every
-  time, so this doesn't matter there. In a test session or a shell, a second run continues
-  the counters (`hall-plc-1` becomes `hall-plc-5`) unless you reset them; see
-  [the helper below](#resetting-factory-sequences).
 
 **Keep the recipe set stable.**
 : brok's execution order is stable for a given set of recipes and `INSTALLED_APPS`. Adding
@@ -111,47 +116,15 @@ this on SQLite and PostgreSQL. If your tests or docs refer to `pk=1`, flush firs
 still, look objects up by a stable natural key such as a slug or reference.
 :::
 
-## Resetting factory sequences
-
-When you seed more than once in the same process (tests, `shell`, notebooks), reset every
-factory's sequence counter along with the random generator:
-
-```python
-from collections.abc import Iterator
-
-from factory.django import DjangoModelFactory
-from factory.random import reseed_random
-
-import brok
-
-
-def _all_subclasses(
-    cls: type[DjangoModelFactory],
-) -> Iterator[type[DjangoModelFactory]]:
-    for subclass in cls.__subclasses__():
-        yield subclass
-        yield from _all_subclasses(subclass)
-
-
-def seed(value: int = 42) -> None:
-    for factory_class in _all_subclasses(DjangoModelFactory):
-        factory_class.reset_sequence()
-
-    reseed_random(value)
-    brok.run()
-```
-
 ## Checking it
 
-A cheap regression test keeps the guarantee from rotting. It seeds twice in the same
-process, so it relies on the sequence reset above:
+A cheap regression test keeps the guarantee from rotting:
 
 ```python
 import pytest
 
 from django.core.management import call_command
 
-from myproject.seeding import seed
 from shop.models import Product
 
 
@@ -161,11 +134,11 @@ def snapshot() -> list[tuple[str, str]]:
 
 @pytest.mark.django_db(transaction=True, reset_sequences=True)
 def test_seeding_is_deterministic():
-    seed(42)
+    call_command("brok", "--seed", "42", verbosity=0)
     first = snapshot()
 
     call_command("flush", interactive=False, verbosity=0)
-    seed(42)
+    call_command("brok", "--seed", "42", verbosity=0)
 
     assert snapshot() == first
 ```

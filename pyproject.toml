@@ -33,6 +33,11 @@ dependencies = [
     "django>=5.2,<7.0",
 ]
 
+[project.optional-dependencies]
+factory-boy = [
+    "factory-boy>=3.3.0,<4.0",
+]
+
 [dependency-groups]
 testing = [
     "pytest>=9.1.1,<10.0",

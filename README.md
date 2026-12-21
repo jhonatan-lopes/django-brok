@@ -13,7 +13,7 @@ Seed your local database with reproducible, synthetic data tailored to your Djan
 ## Quick start
 
 ```console
-$ pip install django-brok factory-boy
+$ pip install "django-brok[factory-boy]"
 ```
 
 Add `brok` to `INSTALLED_APPS` in your development and test settings, then create a
@@ -44,15 +44,18 @@ $ python manage.py brok
 
 Recipes run in dependency order, inside a single transaction.
 
-For reproducible data, reseed factory-boy before running:
+For reproducible data, register the factory-boy seeder once in a `recipes` module, then pass
+a seed:
 
 ```python
-from factory.random import reseed_random
+from brok import seeder
+from brok.contrib.factory_boy import seed_factory_boy
 
-import brok
+seeder(seed_factory_boy)
+```
 
-reseed_random(42)
-brok.run()
+```console
+$ python manage.py brok --seed 42
 ```
 
 ## Documentation

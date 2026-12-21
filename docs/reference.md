@@ -6,6 +6,12 @@
 .. autofunction:: brok.register
 
 .. autofunction:: brok.run
+
+.. autofunction:: brok.seeder
+
+.. autofunction:: brok.seeding.seed_stdlib_random
+
+.. autofunction:: brok.contrib.factory_boy.seed_factory_boy
 ```
 
 `run()` accepts:
@@ -14,6 +20,10 @@
 : Names of the recipes to run. Their dependencies run too, and everything runs in dependency
   order. If omitted, every registered recipe runs. See
   [running a subset](guides/recipes.md#running-a-subset).
+
+`seed`
+: If given, every registered seeder is called with it after the recipes are checked and
+  before any recipe runs. See {doc}`guides/deterministic-seeding`.
 
 `reporter`
 : An object that receives progress messages. Defaults to a `ConsoleReporter` that prints to
@@ -26,11 +36,12 @@ All recipes in one call run inside a single
 ## Management command
 
 ```console
-$ python manage.py brok [recipe ...] [-v {0,1,2,3}]
+$ python manage.py brok [recipe ...] [--seed SEED] [-v {0,1,2,3}]
 ```
 
 Runs every registered recipe in dependency order. If you name recipes, only those and their
-dependencies run. An unknown name exits with a `CommandError`.
+dependencies run. An unknown name exits with a `CommandError`. With `--seed`, every
+registered seeder is called with the seed first.
 
 | Verbosity | Output |
 | --- | --- |

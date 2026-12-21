@@ -41,6 +41,11 @@ class Command(BaseCommand):
                 "Defaults to every registered recipe."
             ),
         )
+        parser.add_argument(
+            "--seed",
+            type=int,
+            help="Call every registered seeder with this value before running recipes.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:  # noqa: ANN401
         verbosity = options.get("verbosity", 1)
@@ -48,6 +53,6 @@ class Command(BaseCommand):
         recipes = options.get("recipes") or None
 
         try:
-            run(recipes, reporter=reporter)
+            run(recipes, reporter=reporter, seed=options.get("seed"))
         except UnknownRecipeError as e:
             raise CommandError(str(e)) from e

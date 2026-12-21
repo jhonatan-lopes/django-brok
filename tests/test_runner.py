@@ -111,3 +111,47 @@ class TestRun:
             run(["A", "typo"])
 
         callable_a.assert_not_called()
+
+    @patch("brok.runner.apply_seed")
+    def test_seed_is_applied_before_any_recipe(
+        self, mock_apply_seed, mock_registry, db
+    ):
+        calls = []
+        mock_apply_seed.side_effect = lambda seed: calls.append(f"seed {seed}")
+        callable_a = Mock(side_effect=lambda: calls.append("A"))
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        registry: Registry = {"A": recipe_a}
+
+        mock_registry.return_value = registry
+
+        run(seed=42)
+
+        assert calls == ["seed 42", "A"]
+
+    @patch("brok.runner.apply_seed")
+    def test_no_seed_by_default(self, mock_apply_seed, mock_registry, db):
+        callable_a = Mock(return_value=True)
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        registry: Registry = {"A": recipe_a}
+
+        mock_registry.return_value = registry
+
+        run()
+
+        mock_apply_seed.assert_not_called()
+        callable_a.assert_called_once()
+
+    @patch("brok.runner.apply_seed")
+    def test_seed_is_not_applied_when_validation_fails(
+        self, mock_apply_seed, mock_registry, db
+    ):
+        callable_a = Mock(return_value=True)
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        registry: Registry = {"A": recipe_a}
+
+        mock_registry.return_value = registry
+
+        with pytest.raises(UnknownRecipeError):
+            run(["typo"], seed=42)
+
+        mock_apply_seed.assert_not_called()

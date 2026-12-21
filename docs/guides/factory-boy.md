@@ -121,12 +121,27 @@ A few things to note:
 - **Pass parents in explicitly** (`category=category`). Otherwise `SubFactory` creates a
   fresh category for every product, and your dataset no longer matches what the
   `categories` recipe intended.
-- **Use `factory.random.randgen`** for random choices in recipes, not the `random` module.
-  factory-boy and Faker share this generator, so one seed controls everything (see
-  {doc}`deterministic-seeding`).
+- **Use `factory.random.randgen`** for random choices in recipes. factory-boy and Faker
+  share this generator, so the factory-boy seeder controls all of it (see
+  [seeding](#seeding)).
 - **Always `order_by()`** before making random choices from a queryset. Without an explicit
   order, the database may return rows in any order, and the same seed would then pick
   different objects.
+
+## Seeding
+
+Register the factory-boy seeder once, in any `recipes` module. Then `brok --seed 42`
+reseeds factory-boy and Faker, and restarts every factory's sequence counter:
+
+```python
+from brok import seeder
+from brok.contrib.factory_boy import seed_factory_boy
+
+
+seeder(seed_factory_boy)
+```
+
+See {doc}`deterministic-seeding` for the details.
 
 ## Traits for feature-specific data
 
@@ -154,5 +169,5 @@ def seed_refunded_orders() -> None:
 ## Without factory-boy
 
 factory-boy is optional. A recipe is any function, so `Model.objects.create(...)`,
-`bulk_create`, or calls to your own service layer all work. If you use randomness without
-factory-boy, seed it yourself (see {doc}`deterministic-seeding`).
+`bulk_create`, or calls to your own service layer all work. brok seeds Python's `random`
+module on its own. Other generators need a seeder (see {doc}`deterministic-seeding`).

@@ -1,15 +1,9 @@
-from collections.abc import Iterator
-
 import pytest
-
-from factory.django import DjangoModelFactory
-from factory.random import reseed_random
 
 from django.core.management import call_command
 from django.db.models import Count
 
 from brok import run
-from brok.runner import ConsoleReporter
 from tests.sample import models
 from tests.sample.constants import (
     CATEGORIES,
@@ -56,22 +50,6 @@ class TestSampleRecipes:
         assert not duplicates.exists()
 
 
-def _all_subclasses(
-    cls: type[DjangoModelFactory],
-) -> Iterator[type[DjangoModelFactory]]:
-    for subclass in cls.__subclasses__():
-        yield subclass
-        yield from _all_subclasses(subclass)
-
-
-def _seed(value: int) -> None:
-    for factory_class in _all_subclasses(DjangoModelFactory):
-        factory_class.reset_sequence()
-
-    reseed_random(value)
-    run(reporter=ConsoleReporter(verbosity=0))
-
-
 def _snapshot() -> dict[str, list[tuple]]:
     return {
         "organisations": list(models.Organisation.objects.values_list().order_by("pk")),
@@ -86,19 +64,19 @@ def _snapshot() -> dict[str, list[tuple]]:
 @pytest.mark.django_db(transaction=True, reset_sequences=True)
 class TestSampleRecipesDeterminism:
     def test_same_seed_produces_same_data(self):
-        _seed(42)
+        call_command("brok", "--seed", "42", verbosity=0)
         first = _snapshot()
 
         call_command("flush", interactive=False, verbosity=0)
-        _seed(42)
+        call_command("brok", "--seed", "42", verbosity=0)
 
         assert _snapshot() == first
 
     def test_different_seed_produces_different_data(self):
-        _seed(42)
+        call_command("brok", "--seed", "42", verbosity=0)
         first = _snapshot()
 
         call_command("flush", interactive=False, verbosity=0)
-        _seed(7)
+        call_command("brok", "--seed", "7", verbosity=0)
 
         assert _snapshot() != first

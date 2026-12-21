@@ -161,3 +161,26 @@ class TestBrokCommand:
             _call("A", "typo")
 
         callable_a.assert_not_called()
+
+    @patch("brok.runner.apply_seed")
+    def test_seed_option(self, mock_apply_seed, mock_registry):
+        mock_registry.return_value = self._registry()
+
+        stdout, _ = _call("--seed", "42")
+
+        mock_apply_seed.assert_called_once_with(42)
+        assert stdout.splitlines()[0] == "Seeding with 42"
+
+    @patch("brok.runner.apply_seed")
+    def test_no_seed_by_default(self, mock_apply_seed, mock_registry):
+        mock_registry.return_value = self._registry()
+
+        _call()
+
+        mock_apply_seed.assert_not_called()
+
+    def test_seed_must_be_an_integer(self, mock_registry):
+        mock_registry.return_value = self._registry()
+
+        with pytest.raises(CommandError, match="invalid int value: 'abc'"):
+            _call("--seed", "abc")
