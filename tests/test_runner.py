@@ -2,7 +2,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from brok.exceptions import RecipeExecutionError
+from brok.exceptions import RecipeExecutionError, UnknownRecipeError
 from brok.registry import RecipeRegistryEntry, Registry
 from brok.runner import run
 
@@ -59,3 +59,17 @@ class TestRun:
         callable_b.assert_not_called()
         callable_c.assert_not_called()
         callable_d.assert_not_called()
+
+    def test_unknown_dependency_fails_before_running_any_recipe(
+        self, mock_registry, db
+    ):
+        callable_a = Mock(return_value=True)
+        mock_registry.return_value = {
+            "A": RecipeRegistryEntry(callable=callable_a, depends_on=()),
+            "B": RecipeRegistryEntry(callable=Mock(), depends_on=("typo",)),
+        }
+
+        with pytest.raises(UnknownRecipeError):
+            run()
+
+        callable_a.assert_not_called()

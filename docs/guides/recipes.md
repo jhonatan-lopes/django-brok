@@ -42,12 +42,11 @@ def seed_orders() -> None: ...
 ```
 
 Dependencies can cross app boundaries: a recipe in `commerce` can depend on a recipe in
-`identity`. A cycle (`a → b → a`) raises `CircularDependencyError` before any recipe runs.
+`identity`. Before any recipe runs, brok checks the whole graph:
 
-:::{important}
-Every name in `depends_on` must belong to a registered recipe. Watch out for typos, because
-brok doesn't validate these names yet.
-:::
+- A name in `depends_on` that doesn't match a registered recipe (usually a typo) raises
+  `UnknownRecipeError`. The error lists every offending recipe and dependency.
+- A cycle (`a → b → a`) raises `CircularDependencyError`.
 
 ## Where recipes live
 

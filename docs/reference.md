@@ -53,6 +53,8 @@ All exceptions live in `brok.exceptions` and inherit from `BrokException`.
 
 .. autoexception:: brok.exceptions.DuplicatedDependenciesException
 
+.. autoexception:: brok.exceptions.UnknownRecipeError
+
 .. autoexception:: brok.exceptions.CircularDependencyError
 
 .. autoexception:: brok.exceptions.RecipeExecutionError

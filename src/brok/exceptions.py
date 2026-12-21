@@ -10,6 +10,10 @@ class DuplicatedDependenciesException(BrokException):
     """A recipe has a duplicated dependency"""
 
 
+class UnknownRecipeError(BrokException):
+    """A recipe name does not match any registered recipe"""
+
+
 class CircularDependencyError(BrokException):
     """A cycle was detected in the registered recipes"""
 
