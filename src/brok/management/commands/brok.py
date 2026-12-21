@@ -1,7 +1,8 @@
 from typing import Any
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 
+from brok.exceptions import UnknownRecipeError
 from brok.runner import Reporter, run
 
 
@@ -30,7 +31,23 @@ class DjangoReporter(Reporter):
 class Command(BaseCommand):
     help = "Run the collected recipes using brok"
 
+    def add_arguments(self, parser: CommandParser) -> None:
+        parser.add_argument(
+            "recipes",
+            nargs="*",
+            metavar="recipe",
+            help=(
+                "Run only these recipes and the recipes they depend on. "
+                "Defaults to every registered recipe."
+            ),
+        )
+
     def handle(self, *args: Any, **options: Any) -> None:  # noqa: ANN401
         verbosity = options.get("verbosity", 1)
         reporter = DjangoReporter(self, verbosity)
-        run(reporter=reporter)
+        recipes = options.get("recipes") or None
+
+        try:
+            run(recipes, reporter=reporter)
+        except UnknownRecipeError as e:
+            raise CommandError(str(e)) from e

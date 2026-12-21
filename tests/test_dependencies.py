@@ -3,6 +3,8 @@ import pytest
 from brok.dependencies import (
     _registry_to_dag,
     _validate_dependencies,
+    _validate_targets,
+    _with_dependencies,
     get_execution_order,
 )
 from brok.exceptions import (
@@ -103,6 +105,81 @@ class TestValidateDependencies:
             )
 
 
+class TestValidateTargets:
+    def test_all_targets_registered(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+        }
+
+        _validate_targets(registry, ["B", "A"])
+
+    def test_no_targets(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        _validate_targets(registry, [])
+
+    def test_unknown_target(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        with pytest.raises(UnknownRecipeError) as exc_info:
+            _validate_targets(registry, ["A", "typo"])
+
+        assert str(exc_info.value) == "Unknown recipes requested: 'typo'"
+
+    def test_reports_each_unknown_target_once_in_request_order(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        with pytest.raises(UnknownRecipeError) as exc_info:
+            _validate_targets(registry, ["y", "A", "x", "y"])
+
+        assert str(exc_info.value) == "Unknown recipes requested: 'y', 'x'"
+
+
+class TestWithDependencies:
+    def test_target_without_dependencies(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        assert _with_dependencies(registry, ["A"]) == {"A"}
+
+    def test_includes_transitive_dependencies(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "C": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "D": RecipeRegistryEntry(callable=lambda: True, depends_on=("B", "C")),
+            "E": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        assert _with_dependencies(registry, ["D"]) == {"A", "B", "C", "D"}
+
+    def test_multiple_targets_sharing_dependencies(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "C": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "D": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        assert _with_dependencies(registry, ["B", "C"]) == {"A", "B", "C"}
+
+    def test_no_targets(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        assert _with_dependencies(registry, []) == set()
+
+
 class TestGetExecutionOrder:
     def test_happy_path(self):
         recipe_a = RecipeRegistryEntry(callable=lambda: True, depends_on=())
@@ -177,3 +254,64 @@ class TestGetExecutionOrder:
 
         with pytest.raises(UnknownRecipeError):
             get_execution_order(registry)
+
+    def test_targets_include_their_dependencies_only(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "C": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "D": RecipeRegistryEntry(callable=lambda: True, depends_on=("B", "C")),
+            "E": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        execution_order = get_execution_order(registry, ["D"])
+
+        assert execution_order == ["A", "B", "C", "D"]
+
+    def test_targets_follow_full_run_order_not_request_order(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "C": RecipeRegistryEntry(callable=lambda: True, depends_on=("A",)),
+            "D": RecipeRegistryEntry(callable=lambda: True, depends_on=("B", "C")),
+        }
+
+        execution_order = get_execution_order(registry, ["C", "B"])
+
+        assert execution_order == ["A", "B", "C"]
+
+    def test_no_targets(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        assert get_execution_order(registry, []) == []
+
+    def test_detects_unknown_target(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+        }
+
+        with pytest.raises(
+            UnknownRecipeError, match="^Unknown recipes requested: 'typo'$"
+        ):
+            get_execution_order(registry, ["typo"])
+
+    def test_unknown_dependency_outside_targets_still_raises(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("typo",)),
+        }
+
+        with pytest.raises(UnknownRecipeError, match="'B' depends on 'typo'"):
+            get_execution_order(registry, ["A"])
+
+    def test_cycle_outside_targets_still_raises(self):
+        registry: Registry = {
+            "A": RecipeRegistryEntry(callable=lambda: True, depends_on=()),
+            "B": RecipeRegistryEntry(callable=lambda: True, depends_on=("C",)),
+            "C": RecipeRegistryEntry(callable=lambda: True, depends_on=("B",)),
+        }
+
+        with pytest.raises(CircularDependencyError):
+            get_execution_order(registry, ["A"])

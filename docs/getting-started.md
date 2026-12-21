@@ -69,6 +69,7 @@ Recipe 'books' completed successfully
   stable order based on registration.
 - All recipes run in **one database transaction**. If any recipe fails, everything is rolled
   back and the command raises a `RecipeExecutionError` that names the failing recipe.
+- Name recipes to run only those and their dependencies: `python manage.py brok books`.
 - Use `-v 0` to silence the output, or `-v 2` to also print the execution order.
 
 ## Resetting

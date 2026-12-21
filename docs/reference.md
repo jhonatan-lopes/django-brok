@@ -11,8 +11,8 @@
 `run()` accepts:
 
 `recipes`
-: A list of recipe names to run in the given order. If omitted, every registered recipe runs
-  in dependency order. A list is not dependency-resolved; see
+: Names of the recipes to run. Their dependencies run too, and everything runs in dependency
+  order. If omitted, every registered recipe runs. See
   [running a subset](guides/recipes.md#running-a-subset).
 
 `reporter`
@@ -26,10 +26,11 @@ All recipes in one call run inside a single
 ## Management command
 
 ```console
-$ python manage.py brok [-v {0,1,2,3}]
+$ python manage.py brok [recipe ...] [-v {0,1,2,3}]
 ```
 
-Runs every registered recipe in dependency order.
+Runs every registered recipe in dependency order. If you name recipes, only those and their
+dependencies run. An unknown name exits with a `CommandError`.
 
 | Verbosity | Output |
 | --- | --- |

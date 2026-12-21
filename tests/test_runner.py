@@ -73,3 +73,41 @@ class TestRun:
             run()
 
         callable_a.assert_not_called()
+
+    def test_runs_requested_recipes_with_their_dependencies(self, mock_registry, db):
+        calls = []
+        callable_a = Mock(side_effect=lambda: calls.append("A"))
+        callable_b = Mock(side_effect=lambda: calls.append("B"))
+        callable_c = Mock(side_effect=lambda: calls.append("C"))
+        callable_d = Mock(side_effect=lambda: calls.append("D"))
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        recipe_b = RecipeRegistryEntry(callable=callable_b, depends_on=("A",))
+        recipe_c = RecipeRegistryEntry(callable=callable_c, depends_on=("B",))
+        recipe_d = RecipeRegistryEntry(callable=callable_d, depends_on=())
+        registry: Registry = {
+            "A": recipe_a,
+            "B": recipe_b,
+            "C": recipe_c,
+            "D": recipe_d,
+        }
+
+        mock_registry.return_value = registry
+
+        run(["C"])
+
+        assert calls == ["A", "B", "C"]
+        callable_d.assert_not_called()
+
+    def test_unknown_requested_recipe_fails_before_running_any_recipe(
+        self, mock_registry, db
+    ):
+        callable_a = Mock(return_value=True)
+        recipe_a = RecipeRegistryEntry(callable=callable_a, depends_on=())
+        registry: Registry = {"A": recipe_a}
+
+        mock_registry.return_value = registry
+
+        with pytest.raises(UnknownRecipeError, match="'typo'"):
+            run(["A", "typo"])
+
+        callable_a.assert_not_called()

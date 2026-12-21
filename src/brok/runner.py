@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Protocol
 
 from django.db import transaction
@@ -34,16 +35,26 @@ class ConsoleReporter(Reporter):
     success = error = info
 
 
-def run(recipes: list[str] | None = None, reporter: Reporter | None = None) -> None:
-    """Run the collected recipes."""
+def run(
+    recipes: Collection[str] | None = None, reporter: Reporter | None = None
+) -> None:
+    """Run recipes in dependency order, inside a single transaction.
+
+    Args:
+        recipes: names of the recipes to run, along with everything they depend on.
+            Defaults to every registered recipe.
+        reporter: receives progress messages. Defaults to printing to stdout.
+
+    Raises:
+        UnknownRecipeError: if a requested recipe or a dependency is not registered.
+        CircularDependencyError: if the recipes depend on each other in a cycle.
+        RecipeExecutionError: if a recipe raises; nothing is committed.
+    """
     if reporter is None:
         reporter = ConsoleReporter()
 
     registry = get_registry()
-    if recipes is None:
-        execution_order = get_execution_order(registry)
-    else:
-        execution_order = recipes
+    execution_order = get_execution_order(registry, recipes)
 
     reporter.info("Running recipes...")
 

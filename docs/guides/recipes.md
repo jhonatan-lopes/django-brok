@@ -77,8 +77,8 @@ def seed_users() -> None:
         UserFactory.create_batch(5, organisation=org)
 ```
 
-This keeps recipes reusable: a test that only needs organisations and users can run just
-those two (see [running a subset](#running-a-subset)).
+This keeps recipes reusable: a test that only needs users can run just the `users` recipe,
+which brings in `organisations` (see [running a subset](#running-a-subset)).
 
 Put the counts in one constants module so the whole dataset can be resized in one place:
 
@@ -87,6 +87,28 @@ Put the counts in one constants module so the whole dataset can be resized in on
 ORGS = 4
 USERS_PER_ORG = 5
 ```
+
+## Running a subset
+
+Name the recipes you want, and brok runs them along with everything they depend on,
+directly or indirectly:
+
+```console
+$ python manage.py brok users products
+```
+
+```python
+brok.run(["users", "products"])
+```
+
+Here brok runs `organisations`, `users`, `categories` and `products`, and nothing else.
+
+- The subset runs in the **same relative order as a full run**, whatever order you list the
+  names in, so seeded data stays reproducible.
+- An unknown name raises `UnknownRecipeError` before anything runs. On the command line, it
+  exits with a one-line error instead of a traceback.
+- The whole registry is still checked, so a typo or a cycle in an unrelated recipe still
+  fails the run.
 
 ## Running recipes from Python
 
@@ -98,20 +120,6 @@ import brok
 
 brok.run()
 ```
-
-### Running a subset
-
-Pass a list of recipe names to run only those recipes:
-
-```python
-brok.run(["organisations", "users"])
-```
-
-:::{warning}
-When you pass a list, brok runs **exactly those recipes, in that order**. It doesn't add
-missing dependencies or reorder them, so include every dependency, listed before the recipes
-that need it.
-:::
 
 ### Controlling output
 

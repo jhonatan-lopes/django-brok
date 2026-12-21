@@ -79,8 +79,8 @@ def quiet():
 @given("a seeded catalogue")
 def seeded_catalogue(db, quiet):
     reseed_random(42)
-    # Only what this scenario needs, dependencies first:
-    brok.run(["categories", "products"], reporter=quiet)
+    # Also runs "categories", which "products" depends on:
+    brok.run(["products"], reporter=quiet)
 
 
 @given("a customer", target_fixture="customer")
@@ -125,7 +125,7 @@ def django_ready(context):
     reseed_random(42)
 
     if "catalogue" in context.tags:
-        brok.run(["categories", "products"], reporter=ConsoleReporter(verbosity=0))
+        brok.run(["products"], reporter=ConsoleReporter(verbosity=0))
     else:
         brok.run(reporter=ConsoleReporter(verbosity=0))
 ```
@@ -136,8 +136,8 @@ def django_ready(context):
   sequence-based reference like `REF-00001`, rather than by Faker-generated values like a
   product name. Upgrading Faker can change generated values even with the same seed. If you
   do assert on them, pin your Faker version.
-- **When you pass a list, include its dependencies.** `brok.run(["products"])` doesn't run
-  `categories` for you. See [running a subset](recipes.md#running-a-subset).
+- **Request only what a scenario needs.** Name the recipes the scenario is about, and brok
+  adds their dependencies. See [running a subset](recipes.md#running-a-subset).
 - **Reset factory sequences** if you seed more than once in the same process and depend on
   sequence values. See {doc}`deterministic-seeding`.
 - **Keep scenario-specific objects in steps.** Use brok for the shared background world and

@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from brok.exceptions import RecipeExecutionError
 from brok.management.commands.brok import DjangoReporter
@@ -129,3 +129,35 @@ class TestBrokCommand:
         callable_b.assert_not_called()
         assert "Recipe 'A' completed successfully" not in stdout.getvalue()
         assert stderr.getvalue() == "An error occurred while running the 'A' recipe\n"
+
+    def test_runs_only_requested_recipe(self, mock_registry):
+        callable_a, callable_b = Mock(), Mock()
+        mock_registry.return_value = self._registry(callable_a, callable_b)
+
+        stdout, _ = _call("A")
+
+        callable_a.assert_called_once()
+        callable_b.assert_not_called()
+        assert stdout.splitlines() == [
+            "Running recipes...",
+            "Running recipe: A",
+            "Recipe 'A' completed successfully",
+        ]
+
+    def test_requested_recipe_runs_its_dependencies(self, mock_registry):
+        callable_a, callable_b = Mock(), Mock()
+        mock_registry.return_value = self._registry(callable_a, callable_b)
+
+        _call("B")
+
+        callable_a.assert_called_once()
+        callable_b.assert_called_once()
+
+    def test_unknown_recipe_is_a_command_error(self, mock_registry):
+        callable_a = Mock()
+        mock_registry.return_value = self._registry(callable_a)
+
+        with pytest.raises(CommandError, match="^Unknown recipes requested: 'typo'$"):
+            _call("A", "typo")
+
+        callable_a.assert_not_called()
