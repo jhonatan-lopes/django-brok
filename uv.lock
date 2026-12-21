@@ -206,7 +206,21 @@ dependencies = [
     { name = "django", version = "6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
+dev = [
+    { name = "django-stubs", version = "6.0.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "django-stubs", version = "6.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "factory-boy" },
+    { name = "pre-commit" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-django" },
+    { name = "pytest-xdist" },
+    { name = "ruff" },
+    { name = "tox" },
+    { name = "tox-uv" },
+    { name = "ty" },
+]
 linting = [
     { name = "django-stubs", version = "6.0.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "django-stubs", version = "6.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -222,31 +236,35 @@ testing = [
     { name = "pytest-xdist" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "tox" },
-    { name = "tox-uv" },
-]
-
 [package.metadata]
-requires-dist = [
-    { name = "django", specifier = ">=5.2,<7.0" },
-    { name = "django-stubs", marker = "extra == 'linting'", specifier = ">=6.0.9,<7.0" },
-    { name = "factory-boy", marker = "extra == 'testing'", specifier = ">=3.3.0,<4.0" },
-    { name = "pre-commit", marker = "extra == 'linting'", specifier = ">=4.6.2,<5.0" },
-    { name = "pytest", marker = "extra == 'testing'", specifier = ">=9.1.1,<10.0" },
-    { name = "pytest-cov", marker = "extra == 'testing'", specifier = ">=7.1.0,<8.0" },
-    { name = "pytest-django", marker = "extra == 'testing'", specifier = ">=4.14.0,<5.0" },
-    { name = "pytest-xdist", marker = "extra == 'testing'", specifier = ">=3.8.0,<4.0" },
-    { name = "ruff", marker = "extra == 'linting'", specifier = ">=0.16.3,<1.0" },
-    { name = "ty", marker = "extra == 'linting'", specifier = ">=0.0.71,<1.0" },
-]
-provides-extras = ["testing", "linting"]
+requires-dist = [{ name = "django", specifier = ">=5.2,<7.0" }]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "django-stubs", specifier = ">=6.0.9,<7.0" },
+    { name = "factory-boy", specifier = ">=3.3.0,<4.0" },
+    { name = "pre-commit", specifier = ">=4.6.2,<5.0" },
+    { name = "pytest", specifier = ">=9.1.1,<10.0" },
+    { name = "pytest-cov", specifier = ">=7.1.0,<8.0" },
+    { name = "pytest-django", specifier = ">=4.14.0,<5.0" },
+    { name = "pytest-xdist", specifier = ">=3.8.0,<4.0" },
+    { name = "ruff", specifier = ">=0.16.3,<1.0" },
     { name = "tox", specifier = ">=4.42,<5.0" },
     { name = "tox-uv", specifier = ">=1.36,<2.0" },
+    { name = "ty", specifier = ">=0.0.71,<1.0" },
+]
+linting = [
+    { name = "django-stubs", specifier = ">=6.0.9,<7.0" },
+    { name = "pre-commit", specifier = ">=4.6.2,<5.0" },
+    { name = "ruff", specifier = ">=0.16.3,<1.0" },
+    { name = "ty", specifier = ">=0.0.71,<1.0" },
+]
+testing = [
+    { name = "factory-boy", specifier = ">=3.3.0,<4.0" },
+    { name = "pytest", specifier = ">=9.1.1,<10.0" },
+    { name = "pytest-cov", specifier = ">=7.1.0,<8.0" },
+    { name = "pytest-django", specifier = ">=4.14.0,<5.0" },
+    { name = "pytest-xdist", specifier = ">=3.8.0,<4.0" },
 ]
 
 [[package]]

@@ -57,6 +57,5 @@ format: ## 🔨 - Apply formatters (caution, changes files!)
 
 install:  ## 📦 - Install package and optional dependencies
 	@echo "📦 - Installing package with testing and linting deps"
-	uv sync --extra testing --extra linting
-	uv pip install -e .
+	uv sync
 	uv run pre-commit install

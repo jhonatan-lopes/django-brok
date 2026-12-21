@@ -33,7 +33,7 @@ dependencies = [
     "django>=5.2,<7.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 testing = [
     "pytest>=9.1.1,<10.0",
     "pytest-cov>=7.1.0,<8.0",
@@ -47,12 +47,12 @@ linting = [
     "ruff>=0.16.3,<1.0",
     "pre-commit>=4.6.2,<5.0",
 ]
-
-[dependency-groups]
-# Development-only tooling: synced by `uv sync` by default, never installed into tox envs.
+# Synced by `uv sync` by default. tox envs only get the `testing` group.
 dev = [
     "tox>=4.42,<5.0",
     "tox-uv>=1.36,<2.0",
+    { include-group = "testing" },
+    { include-group = "linting" },
 ]
 
 [tool.setuptools.packages.find]
@@ -184,7 +184,7 @@ env_list = [
 description = "Run pytest under {env_name}"
 package = "wheel"
 wheel_build_env = ".pkg"
-extras = ["testing"]
+dependency_groups = ["testing"]
 deps = [
     { replace = "if", condition = "factor.django52", then = ["django>=5.2,<6.0"], extend = true },
     { replace = "if", condition = "factor.django60", then = ["django>=6.0,<6.1"], extend = true },
