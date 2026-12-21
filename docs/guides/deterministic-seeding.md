@@ -14,8 +14,7 @@ the same seed produces the same rows. Then you can:
 Pass a seed to the command, or to {func}`brok.run`:
 
 ```console
-$ python manage.py flush --no-input
-$ python manage.py brok --seed 42
+$ python manage.py brok --flush --seed 42
 ```
 
 ```python
@@ -85,7 +84,7 @@ Seeders run in the order they're registered.
 Seeding is necessary but not sufficient. Each of these can silently break determinism:
 
 **Start from an empty database.**
-: Existing rows change which objects queries return. Flush before seeding.
+: Existing rows change which objects queries return. Use `--flush` when seeding.
 
 **Order every queryset you draw from.**
 : `Model.objects.all()` has no guaranteed order unless the model defines `Meta.ordering`.
@@ -111,9 +110,10 @@ Seeding is necessary but not sufficient. Each of these can silently break determ
   commits.
 
 :::{tip}
-Primary keys are only reproducible if the database's sequences are reset too. `flush` does
-this on SQLite and PostgreSQL. If your tests or docs refer to `pk=1`, flush first. Better
-still, look objects up by a stable natural key such as a slug or reference.
+Primary keys are only reproducible if the database's sequences are reset too. `flush`, and
+therefore `brok --flush`, does this on SQLite and PostgreSQL. If your tests or docs refer to
+`pk=1`, flush first. Better still, look objects up by a stable natural key such as a slug or
+reference.
 :::
 
 ## Checking it

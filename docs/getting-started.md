@@ -76,13 +76,18 @@ Recipe 'books' completed successfully
 
 ## Resetting
 
-brok **adds** data; it does not clear it first. Running it twice creates everything twice,
-or fails on unique constraints. To start over:
+By default, brok **adds** data; it does not clear it first. Running it twice creates
+everything twice, or fails on unique constraints. To start over, pass `--flush`:
 
 ```console
-$ python manage.py flush --no-input
-$ python manage.py brok
+$ python manage.py brok --flush
 ```
+
+brok asks for confirmation, deletes all data in the database (like Django's `flush`), and
+then runs the recipes. Add `--no-input` to skip the prompt, for example in scripts.
+
+brok checks the recipes **before** flushing, so a typo in a recipe name fails without
+deleting anything.
 
 ## Next steps
 

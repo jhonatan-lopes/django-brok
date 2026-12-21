@@ -36,12 +36,25 @@ All recipes in one call run inside a single
 ## Management command
 
 ```console
-$ python manage.py brok [recipe ...] [--seed SEED] [-v {0,1,2,3}]
+$ python manage.py brok [recipe ...] [--seed SEED] [--flush] [--no-input] [-v {0,1,2,3}]
 ```
 
 Runs every registered recipe in dependency order. If you name recipes, only those and their
-dependencies run. An unknown name exits with a `CommandError`. With `--seed`, every
-registered seeder is called with the seed first.
+dependencies run. An unknown name exits with a `CommandError`.
+
+`--seed SEED`
+: Call every registered seeder with `SEED` before running recipes.
+
+`--flush`
+: Delete all data in the default database before running recipes, using Django's `flush`.
+  The recipes are checked first, so an unknown name or a cycle fails before anything is
+  deleted. Asks for confirmation unless `--no-input` is given; any answer other than `yes`
+  cancels without deleting or running anything.
+
+`--no-input`, `--noinput`
+: Don't ask for confirmation before flushing.
+
+Steps run in this order: check recipes, flush, seed, run recipes.
 
 | Verbosity | Output |
 | --- | --- |
