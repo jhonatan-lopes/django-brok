@@ -9,7 +9,7 @@
 # ref: http://marmelab.com/blog/2016/02/29/auto-documented-makefile.html
 # ----------------------------------------------------------------------------
 
-.PHONY: help
+.PHONY: help docs
 .DEFAULT_GOAL := help
 
 # Use a single shell instance for each recipe
@@ -54,6 +54,9 @@ ty: ## 🔨 - Run ty type checker
 format: ## 🔨 - Apply formatters (caution, changes files!)
 	uv run ruff check . --fix 2>&1
 	uv run ruff format . 2>&1
+
+docs: ## 📚 - Build the documentation (warnings are errors)
+	uv run sphinx-build -W --keep-going -b html docs docs/_build/html 2>&1
 
 install:  ## 📦 - Install package and optional dependencies
 	@echo "📦 - Installing package with testing and linting deps"
