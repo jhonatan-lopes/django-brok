@@ -19,7 +19,7 @@ class UserFactory(DjangoModelFactory):
     class Meta:
         model = models.User
 
-    email = factory.Faker("email")
+    email = factory.Faker("safe_email")
     organisation = factory.SubFactory(OrganisationFactory)
 
 
