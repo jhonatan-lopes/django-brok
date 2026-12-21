@@ -175,6 +175,7 @@ exclude_lines = [
 ]
 skip_covered = true
 skip_empty = true
+fail_under = 95
 
 [tool.tox]
 requires = ["tox>=4.42,<5", "tox-uv>=1.36,<2"]
