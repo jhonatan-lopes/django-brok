@@ -45,8 +45,9 @@ cov-reports: cov ## 🧪 - Generate coverage reportss
 
 check: ruff ty  ## 🔨 - Run linters and formatters in check mode (i.e. just report errors)
 
-ruff: ## 🔨 - Run ruff in check mode
-	uv run ruff check --diff .
+ruff: ## 🔨 - Run ruff linter and formatter in check mode
+	uv run ruff check . 2>&1
+	uv run ruff format --check --diff . 2>&1
 
 ty: ## 🔨 - Run ty type checker
 	uv run ty check 2>&1
