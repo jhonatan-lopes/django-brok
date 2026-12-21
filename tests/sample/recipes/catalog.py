@@ -9,7 +9,7 @@ def seed_categories() -> None:
 
 @register("products", depends_on=["categories"])
 def seed_products() -> None:
-    categories = models.Category.objects.all()
+    categories = models.Category.objects.order_by("pk")
 
     for category in categories:
         factories.ProductFactory.create_batch(
